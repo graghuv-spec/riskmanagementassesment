@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: risk-management-assessment
+
+  datasource:
+    url: jdbc:postgresql://postgres:5432/risk_management_db
+    username: risk_user
+    password: risk_password
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+graphql:
+  servlet:
+    enabled: true
+    mapping: /graphql
+    corsEnabled: true
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+logging:
+  level:
+    root: INFO
+    com.risk: DEBUG
+    org.springframework.web: DEBUG

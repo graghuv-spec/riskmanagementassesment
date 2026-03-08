@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: risk-management-db
+    environment:
+      POSTGRES_DB: risk_management_db
+      POSTGRES_USER: risk_user
+      POSTGRES_PASSWORD: risk_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U risk_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - risk-network
+
+  # Spring Boot Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: risk-management-backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/risk_management_db
+      SPRING_DATASOURCE_USERNAME: risk_user
+      SPRING_DATASOURCE_PASSWORD: risk_password
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_PROFILES_ACTIVE: dev
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - risk-network
+    volumes:
+      - ./backend/src:/app/src
+
+  # Angular Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: risk-management-frontend
+    ports:
+      - "4200:4200"
+    depends_on:
+      - backend
+    networks:
+      - risk-network
+    environment:
+      GRAPHQL_URL: http://backend:8080/api/graphql
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  risk-network:
+    driver: bridge

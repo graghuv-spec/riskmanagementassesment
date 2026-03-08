@@ -1,0 +1,82 @@
+type Query {
+    getAllRisks: [Risk!]!
+    getRiskById(id: ID!): Risk
+    getRisksByStatus(status: String!): [Risk!]!
+    getRisksByLevel(level: String!): [Risk!]!
+    getHighRisks(minScore: Int!): [Risk!]!
+
+    getMitigationById(id: ID!): Mitigation
+    getMitigationsByRiskId(riskId: ID!): [Mitigation!]!
+    getMitigationsByStatus(status: String!): [Mitigation!]!
+}
+
+type Mutation {
+    createRisk(
+        name: String!
+        description: String
+        level: String!
+        probability: Int!
+        impact: Int!
+        createdBy: String!
+    ): Risk!
+
+    updateRisk(
+        id: ID!
+        name: String!
+        description: String
+        level: String!
+        status: String!
+        probability: Int!
+        impact: Int!
+        lastModifiedBy: String!
+    ): Risk!
+
+    deleteRisk(id: ID!): Boolean!
+
+    createMitigation(
+        riskId: ID!
+        strategy: String!
+        description: String
+        owner: String
+        dueDate: String
+    ): Mitigation!
+
+    updateMitigation(
+        id: ID!
+        strategy: String!
+        description: String
+        status: String!
+        owner: String
+        dueDate: String
+    ): Mitigation!
+
+    deleteMitigation(id: ID!): Boolean!
+}
+
+type Risk {
+    id: ID!
+    name: String!
+    description: String
+    level: String!
+    status: String!
+    probability: Int!
+    impact: Int!
+    riskScore: Int!
+    createdBy: String
+    createdDate: String
+    lastModifiedBy: String
+    lastModifiedDate: String
+    mitigations: [Mitigation!]
+}
+
+type Mitigation {
+    id: ID!
+    riskId: ID!
+    strategy: String!
+    description: String
+    status: String!
+    owner: String
+    dueDate: String
+    createdDate: String
+    lastModifiedDate: String
+}
