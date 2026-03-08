@@ -2,6 +2,7 @@ package com.risk.service;
 
 import com.risk.model.*;
 import com.risk.repository.*;
+import com.risk.response.PortfolioMetricsResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -249,5 +250,57 @@ public class PortfolioAnalyticsService {
                                         .setScale(2, RoundingMode.HALF_UP)
                         )
                 ));
+    }
+
+    /**
+     * Get portfolio metrics as response DTO
+     */
+    public PortfolioMetricsResponse getPortfolioMetricsResponse(Long institutionId) {
+        PortfolioMetrics metrics = calculatePortfolioMetrics(institutionId);
+        return mapToPortfolioMetricsResponse(metrics, institutionId);
+    }
+
+    /**
+     * Get latest portfolio metrics as response DTO
+     */
+    public Optional<PortfolioMetricsResponse> getLatestMetricsResponse(Long institutionId) {
+        return portfolioMetricsRepository.findFirstByInstitutionInstitutionIdOrderByGeneratedAtDesc(institutionId)
+                .map(metrics -> mapToPortfolioMetricsResponse(metrics, institutionId));
+    }
+
+    /**
+     * Calculate and return portfolio metrics as response DTO
+     */
+    public PortfolioMetricsResponse calculateAndReturnMetrics(Long institutionId) {
+        PortfolioMetrics metrics = calculatePortfolioMetrics(institutionId);
+        return mapToPortfolioMetricsResponse(metrics, institutionId);
+    }
+
+    /**
+     * Map PortfolioMetrics to PortfolioMetricsResponse DTO
+     */
+    private PortfolioMetricsResponse mapToPortfolioMetricsResponse(PortfolioMetrics metrics, Long institutionId) {
+        List<Loan> loans = loanRepository.findByInstitutionInstitutionId(institutionId);
+        BigDecimal totalPortfolioValue = loans.stream()
+                .filter(l -> "ACTIVE".equals(l.getStatus().toString()))
+                .map(Loan::getLoanAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return PortfolioMetricsResponse.builder()
+                .metricId(metrics.getMetricId())
+                .institutionId(metrics.getInstitution().getInstitutionId())
+                .par30(metrics.getPar30())
+                .par90(metrics.getPar90())
+                .sectorConcentration(metrics.getSectorConcentration())
+                .regionRiskIndex(metrics.getRegionRiskIndex())
+                .forecastDefaultRate(metrics.getForecastDefaultRate())
+                .generatedAt(metrics.getGeneratedAt())
+                .riskDistribution(getPortfolioRiskDistribution(institutionId))
+                .sectorExposure(getSectorExposure(institutionId))
+                .totalActiveLoans((int) loans.stream()
+                        .filter(l -> "ACTIVE".equals(l.getStatus().toString()))
+                        .count())
+                .totalPortfolioValue(totalPortfolioValue)
+                .build();
     }
 }
